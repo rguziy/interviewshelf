@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "highlight.js/styles/github.css";
 import "./globals.css";
+import pkg from "../../package.json";
 import NavBar from "@/components/NavBar";
 import { loadShelf } from "@/lib/shelf";
 
@@ -12,12 +13,16 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const topics = (await loadShelf()).map(({ id, title }) => ({ id, title }));
+  const topics = (await loadShelf()).map(({ id, title, icon }) => ({ id, title, icon }));
   return (
     <html lang="en">
-      <body>
+      <body className="d-flex flex-column min-vh-100">
         <NavBar topics={topics} />
-        <main className="container py-4 page">{children}</main>
+        <main className="container py-4 page flex-grow-1">{children}</main>
+        <footer className="border-top py-3 text-center small text-body-secondary">
+          © 2026 <a href="https://github.com/rguziy" target="_blank" rel="noopener noreferrer">Ruslan Huzii</a> — MIT License
+          <span className="ms-2">v{pkg.version}</span>
+        </footer>
       </body>
     </html>
   );

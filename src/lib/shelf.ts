@@ -7,7 +7,7 @@ const MAX_QUESTION_BYTES = 100 * 1024;
 
 export type Question = { id: string; title: string; body: string; answer: string };
 export type Section = { id: string; title: string; questions: Question[] };
-export type Topic = { id: string; title: string; description: string; sections: Section[] };
+export type Topic = { id: string; title: string; description: string; icon: string; version: string; sections: Section[] };
 
 export function topicsDir(): string {
   return path.join(/* turbopackIgnore: true */ process.env.DATA_DIR ?? path.join(process.cwd(), "data"), "topics");
@@ -80,7 +80,7 @@ export async function loadTopic(id: string): Promise<Topic | null> {
   if (!SLUG.test(id)) return null;
   const dir = path.join(topicsDir(), id);
 
-  let meta: { formatVersion?: unknown; id?: unknown; title?: unknown; description?: unknown; sections?: unknown };
+  let meta: { formatVersion?: unknown; id?: unknown; title?: unknown; description?: unknown; icon?: unknown; version?: unknown; sections?: unknown };
   try {
     meta = parseYaml(await fs.readFile(path.join(dir, "topic.yaml"), "utf8")) ?? {};
   } catch {
@@ -111,6 +111,8 @@ export async function loadTopic(id: string): Promise<Topic | null> {
     id,
     title: meta.title,
     description: typeof meta.description === "string" ? meta.description : "",
+    icon: typeof meta.icon === "string" && meta.icon.trim() ? [...meta.icon.trim()].slice(0, 4).join("") : "📘",
+    version: typeof meta.version === "string" || typeof meta.version === "number" ? String(meta.version) : "",
     sections: sections.filter((s) => s.questions.length > 0),
   };
 }

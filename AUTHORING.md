@@ -30,6 +30,8 @@ Zip the topic folder to get the Pack: `java-interview.zip`.
 formatVersion: 1
 id: java-interview
 title: Java Interview
+icon: "☕"
+version: "1.0"
 description: Core Java questions
 sections:
   - id: collections
@@ -42,6 +44,8 @@ sections:
 | `id` | yes | Unique topic id. Keep it unchanged when you update the Pack |
 | `title` | yes | Name shown in the menu |
 | `description` | no | Short text under the title |
+| `icon` | no | One emoji shown next to the title |
+| `version` | no | Pack version as a quoted string, for example `"1.1"` |
 | `sections` | no | Section order and titles; `id` is the folder name |
 
 ## 4. Question file
@@ -93,6 +97,7 @@ when the class overrides it.
 1. Unzip it and list the file names. They are descriptive, so this is enough to find duplicates.
 2. Add or change only the files you need. Do not rewrite other questions.
 3. Do not rename files or change the topic `id`.
+   Raise `version`: `1.0` to `1.1` for changes, `2.0` for a large rework.
 4. Edit `topic.yaml` only to add or reorder a section.
 5. Zip the topic folder again. Importing it replaces the old topic completely, so include every file.
 

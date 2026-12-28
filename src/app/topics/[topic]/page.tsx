@@ -8,7 +8,10 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
 
   return (
     <>
-      <h1 className="h3">{topic.title}</h1>
+      <h1 className="h3">
+        <span aria-hidden="true">{topic.icon}</span> {topic.title}
+        {topic.version && <span className="badge text-bg-light border ms-2 fs-6">v{topic.version}</span>}
+      </h1>
       <p className="text-body-secondary">{topic.description}</p>
       <form action={`/topics/${topic.id}/practice`} method="get">
         <ul className="list-group mb-3">
@@ -18,20 +21,20 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
               <label className="flex-grow-1" htmlFor={`s-${s.id}`}>
                 {s.title} <span className="badge text-bg-secondary">{s.questions.length}</span>
               </label>
-              <Link className="btn btn-sm btn-outline-secondary" href={`/topics/${topic.id}/${s.id}`}>Browse</Link>
+              <Link className="btn btn-sm btn-outline-secondary" href={`/topics/${topic.id}/${s.id}`}>👀 Browse</Link>
             </li>
           ))}
         </ul>
         <div className="d-flex flex-wrap align-items-center gap-3">
           <div className="form-check">
             <input className="form-check-input" type="radio" name="order" value="mixed" id="mixed" defaultChecked />
-            <label className="form-check-label" htmlFor="mixed">Mixed</label>
+            <label className="form-check-label" htmlFor="mixed">🔀 Mixed</label>
           </div>
           <div className="form-check">
             <input className="form-check-input" type="radio" name="order" value="sequential" id="sequential" />
-            <label className="form-check-label" htmlFor="sequential">In order</label>
+            <label className="form-check-label" htmlFor="sequential">➡️ In order</label>
           </div>
-          <button className="btn btn-primary ms-auto" type="submit">Practice</button>
+          <button className="btn btn-primary ms-auto" type="submit">🎯 Practice</button>
         </div>
       </form>
     </>

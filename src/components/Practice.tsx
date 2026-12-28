@@ -76,7 +76,7 @@ export default function Practice({ deckKey, mixed, cards }: { deckKey: string; m
       </div>
       <div className="d-grid gap-2 mb-2">
         <button type="button" className="btn btn-primary btn-lg" aria-expanded={shown} onClick={() => setShown(!shown)}>
-          {shown ? "Hide answer" : "Show answer"}
+          {shown ? "🙈 Hide answer" : "💡 Show answer"}
         </button>
       </div>
       <div className="d-flex gap-2">
@@ -90,7 +90,7 @@ export default function Practice({ deckKey, mixed, cards }: { deckKey: string; m
       </div>
       <div className="text-center mt-2">
         <button type="button" className="btn btn-link btn-sm" onClick={restart}>
-          {mixed ? "Reshuffle" : "Back to first"}
+          {mixed ? "🔀 Reshuffle" : "⏮️ Back to first"}
         </button>
       </div>
     </div>
