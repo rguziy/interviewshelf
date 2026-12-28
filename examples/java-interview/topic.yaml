@@ -1,0 +1,7 @@
+formatVersion: 1
+id: java-interview
+title: Java Interview
+description: Core Java questions to refresh before an interview (Java 8 to 21)
+sections:
+  - id: collections
+    title: Collections
