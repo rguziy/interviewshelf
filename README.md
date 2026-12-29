@@ -1,6 +1,6 @@
 # 📚 InterviewShelf
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
+![Version](https://img.shields.io/badge/version-0.4.0-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
 
 Refresh what you know before the interview. A self-hosted site that shows interview questions with
 hidden answers: read, answer in your head, reveal.
@@ -8,6 +8,14 @@ hidden answers: read, answer in your head, reveal.
 - 📚 **Shelf**: the topics installed on your site
 - 📦 **Pack**: one topic as a portable zip file
 - 🃏 **Deck**: the cards for one practice session, built from the sections you select
+
+## 📸 Screenshots
+
+![Your shelf](docs/screenshots/shelf.png)
+
+| Topic | Practice | Admin |
+| --- | --- | --- |
+| ![Topic](docs/screenshots/topic.png) | ![Practice](docs/screenshots/practice.png) | ![Admin](docs/screenshots/admin.png) |
 
 ## 🚀 Quick start
 
@@ -31,7 +39,8 @@ Without Docker (Node.js 22+): `npm ci && npm run dev`.
 | Browse, practice, export | everyone |
 | Import, replace, delete | admin |
 
-Importing a Pack with an existing topic id asks for confirmation and replaces the topic completely.
+Versions of a topic can stand on the shelf together: they are stored as `data/topics/<id>@<version>/`.
+Importing a Pack whose `id` and `version` are both already installed asks for confirmation and replaces it.
 You can also edit files in `data/topics/` directly and reload the page.
 
 **Forgot the password?** Delete `data/auth.json`; the default `admin` / `admin` returns.

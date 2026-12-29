@@ -45,7 +45,7 @@ sections:
 | `title` | yes | Name shown in the menu |
 | `description` | no | Short text under the title |
 | `icon` | no | One emoji shown next to the title |
-| `version` | no | Pack version as a quoted string, for example `"1.1"` |
+| `version` | no | Pack version as a quoted string, for example `"1.1"`: letters, digits, dots, hyphens, up to 20 |
 | `sections` | no | Section order and titles; `id` is the folder name |
 
 ## 4. Question file
@@ -99,7 +99,8 @@ when the class overrides it.
 3. Do not rename files or change the topic `id`.
    Raise `version`: `1.0` to `1.1` for changes, `2.0` for a large rework.
 4. Edit `topic.yaml` only to add or reorder a section.
-5. Zip the topic folder again. Importing it replaces the old topic completely, so include every file.
+5. Zip the topic folder again and include every file. A Pack with a new `version` is installed next to the
+   old one; a Pack with the same `id` and `version` replaces it completely.
 
 ## 8. Checklist before delivery
 

@@ -4,7 +4,7 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import yauzl from "yauzl";
 import yazl from "yazl";
-import { MAX_QUESTION_BYTES, SLUG, dataDir, parseQuestion, topicsDir } from "@/lib/shelf";
+import { MAX_QUESTION_BYTES, SLUG, VERSION, dataDir, parseKey, parseQuestion, topicsDir } from "@/lib/shelf";
 
 const mb = (name: string, fallback: number) => (Number(process.env[name]) || fallback) * 1024 * 1024;
 
@@ -72,7 +72,7 @@ function isImage(name: string, data: Buffer): boolean {
   }
 }
 
-export type Pack = { id: string; title: string; files: Files };
+export type Pack = { id: string; version: string; title: string; files: Files };
 
 export async function readPack(zip: Buffer): Promise<Pack> {
   let files = await unzip(zip);
@@ -85,7 +85,7 @@ export async function readPack(zip: Buffer): Promise<Pack> {
     files = new Map([...files].map(([n, d]) => [n.slice(top.length), d]));
   }
 
-  let meta: { formatVersion?: unknown; id?: unknown; title?: unknown };
+  let meta: { formatVersion?: unknown; id?: unknown; title?: unknown; version?: unknown };
   try {
     meta = parseYaml(files.get("topic.yaml")!.toString("utf8")) ?? {};
   } catch (error) {
@@ -96,6 +96,9 @@ export async function readPack(zip: Buffer): Promise<Pack> {
   if (typeof meta.id !== "string" || !SLUG.test(meta.id) || meta.id.length > 80)
     problems.push("topic.yaml: id must use lowercase letters, digits and hyphens.");
   if (typeof meta.title !== "string" || !meta.title.trim()) problems.push("topic.yaml: title is required.");
+
+  if (meta.version !== undefined && (typeof meta.version !== "string" || !VERSION.test(meta.version)))
+    problems.push('topic.yaml: version must be a quoted string such as "1.1" (letters, digits, dots, hyphens; up to 20).');
 
   let questions = 0;
   for (const [name, data] of files) {
@@ -134,7 +137,7 @@ export async function readPack(zip: Buffer): Promise<Pack> {
   if (questions === 0 && problems.length === 0) problems.push("The Pack has no questions.");
   if (problems.length) throw new PackError(problems.slice(0, 50));
 
-  return { id: meta.id as string, title: meta.title as string, files };
+  return { id: meta.id as string, version: (meta.version as string | undefined) ?? "", title: meta.title as string, files };
 }
 
 async function exists(dir: string): Promise<boolean> {
@@ -155,9 +158,36 @@ async function topicFiles(dir: string, prefix = ""): Promise<string[]> {
 
 export type Changes = { added: number; changed: number; removed: number };
 
+type Meta = { id: string; version: string };
+
+async function readMeta(dir: string): Promise<Meta | null> {
+  try {
+    const meta = parseYaml(await fs.readFile(path.join(dir, "topic.yaml"), "utf8"));
+    return { id: String(meta.id), version: meta.version === undefined ? "" : String(meta.version) };
+  } catch {
+    return null;
+  }
+}
+
+const folderName = ({ id, version }: Meta) => (version ? `${id}@${version}` : id);
+
+/** The installed folder with the same id and version, or else the folder a new copy goes to. */
+async function folderFor(pack: Pack): Promise<string> {
+  await fs.mkdir(topicsDir(), { recursive: true });
+  for (const entry of await fs.readdir(topicsDir(), { withFileTypes: true })) {
+    if (!entry.isDirectory() || parseKey(entry.name)?.id !== pack.id) continue;
+    const meta = await readMeta(path.join(topicsDir(), entry.name));
+    if (meta?.id === pack.id && meta.version === pack.version) return path.join(topicsDir(), entry.name);
+  }
+  return path.join(topicsDir(), folderName(pack));
+}
+
 export async function compare(pack: Pack): Promise<Changes | null> {
-  const dir = path.join(topicsDir(), pack.id);
+  const dir = await folderFor(pack);
   if (!(await exists(dir))) return null;
+  // A plain "id" folder holding another version is not a conflict: install() renames it.
+  const meta = await readMeta(dir);
+  if (meta && meta.version !== pack.version && VERSION.test(meta.version)) return null;
   const changes = { added: 0, changed: 0, removed: 0 };
   const old = new Set(await topicFiles(dir));
   for (const [name, data] of pack.files) {
@@ -180,14 +210,18 @@ export function exclusive<T>(task: () => Promise<T>): Promise<T> {
 export async function install(pack: Pack): Promise<void> {
   const work = path.join(/* turbopackIgnore: true */ dataDir(), ".tmp", randomBytes(8).toString("hex"));
   const fresh = path.join(work, "new");
-  const target = path.join(topicsDir(), pack.id);
+  const target = await folderFor(pack);
   try {
     for (const [name, data] of pack.files) {
       const file = path.join(fresh, name);
       await fs.mkdir(path.dirname(file), { recursive: true });
       await fs.writeFile(file, data, { flag: "wx" });
     }
-    await fs.mkdir(topicsDir(), { recursive: true });
+    const current = await readMeta(target);
+    if (current && current.version !== pack.version && VERSION.test(current.version)) {
+      const moved = path.join(topicsDir(), folderName(current));
+      if (!(await exists(moved))) await fs.rename(target, moved);
+    }
     const replacing = await exists(target);
     if (replacing) await fs.rename(target, path.join(work, "old"));
     try {
@@ -201,23 +235,27 @@ export async function install(pack: Pack): Promise<void> {
   }
 }
 
-export async function removeTopic(id: string): Promise<boolean> {
-  if (!SLUG.test(id)) return false;
-  const dir = path.join(topicsDir(), id);
+export async function removeTopic(raw: string): Promise<boolean> {
+  const name = parseKey(raw);
+  if (!name) return false;
+  const dir = path.join(topicsDir(), name.key);
   if (!(await exists(dir))) return false;
   await fs.rm(dir, { recursive: true, force: true });
   return true;
 }
 
-export async function exportPack(id: string): Promise<Buffer | null> {
-  if (!SLUG.test(id)) return null;
-  const dir = path.join(topicsDir(), id);
-  if (!(await exists(path.join(dir, "topic.yaml")))) return null;
+export async function exportPack(raw: string): Promise<{ zip: Buffer; filename: string } | null> {
+  const name = parseKey(raw);
+  if (!name) return null;
+  const dir = path.join(topicsDir(), name.key);
+  const meta = await readMeta(dir);
+  if (!meta || meta.id !== name.id) return null;
 
   const zip = new yazl.ZipFile();
-  for (const name of (await topicFiles(dir)).sort()) zip.addBuffer(await fs.readFile(path.join(dir, name)), `${id}/${name}`);
+  for (const file of (await topicFiles(dir)).sort()) zip.addBuffer(await fs.readFile(path.join(dir, file)), `${meta.id}/${file}`);
   zip.end();
   const chunks: Buffer[] = [];
   for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
+  const suffix = VERSION.test(meta.version) ? `-${meta.version}` : "";
+  return { zip: Buffer.concat(chunks), filename: `${meta.id}${suffix}.zip` };
 }

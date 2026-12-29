@@ -40,10 +40,11 @@ export default function AdminTopics({ topics }: { topics: Item[] }) {
   }
 
   async function remove(topic: Item) {
-    if (!window.confirm(`Delete "${topic.title}" with all its questions?`)) return;
+    const label = topic.version ? `${topic.title} v${topic.version}` : topic.title;
+    if (!window.confirm(`Delete "${label}" with all its questions?`)) return;
     const reply = await call(`/api/topics/${topic.id}`, "DELETE");
     if (!reply.ok) return setMessage(failure(reply));
-    setMessage({ type: "success", text: `Deleted: ${topic.title}` });
+    setMessage({ type: "success", text: `Deleted: ${label}` });
     router.refresh();
   }
 

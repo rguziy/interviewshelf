@@ -28,11 +28,12 @@ export async function POST(request: Request) {
 
   try {
     const pack = await readPack(zip);
+    const label = pack.version ? `${pack.title} v${pack.version}` : pack.title;
     return await exclusive(async () => {
       const changes = await compare(pack);
-      if (changes && !replace) return fail(409, `The topic "${pack.title}" already exists.`, { changes });
+      if (changes && !replace) return fail(409, `The topic "${label}" already exists.`, { changes });
       await install(pack);
-      return NextResponse.json({ id: pack.id, title: pack.title, replaced: changes !== null });
+      return NextResponse.json({ id: pack.id, title: label, replaced: changes !== null });
     });
   } catch (error) {
     if (error instanceof PackError) return fail(400, "The Pack was not imported.", { problems: error.problems });

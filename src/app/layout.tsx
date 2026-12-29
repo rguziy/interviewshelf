@@ -13,7 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const topics = (await loadShelf()).map(({ id, title, icon }) => ({ id, title, icon }));
+  const topics = (await loadShelf()).map(({ id, title, icon, version }, _, all) => ({
+    id, icon,
+    // show the version in the menu only when titles repeat
+    title: version && all.filter((t) => t.title === title).length > 1 ? `${title} v${version}` : title,
+  }));
   return (
     <html lang="en">
       <body className="d-flex flex-column min-vh-100">

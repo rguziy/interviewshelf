@@ -5,6 +5,21 @@ import { parse as parseYaml } from "yaml";
 export const SLUG = /^[a-z0-9-]+$/;
 export const MAX_QUESTION_BYTES = 100 * 1024;
 
+export const VERSION = /^[0-9A-Za-z][0-9A-Za-z._-]{0,19}$/;
+
+/** A topic folder is named "id" or "id@version", so that versions can live side by side. */
+export function parseKey(raw: string): { key: string; id: string; version: string | null } | null {
+  let key: string;
+  try {
+    key = decodeURIComponent(raw); // route parameters may arrive with "@" encoded
+  } catch {
+    return null;
+  }
+  const [id, version, extra] = key.split("@");
+  if (extra !== undefined || !SLUG.test(id) || (version !== undefined && !VERSION.test(version))) return null;
+  return { key, id, version: version ?? null };
+}
+
 export type Question = { id: string; title: string; body: string; answer: string };
 export type Section = { id: string; title: string; questions: Question[] };
 export type Topic = { id: string; title: string; description: string; icon: string; version: string; sections: Section[] };
@@ -80,9 +95,10 @@ async function loadSection(dir: string, id: string, title: string): Promise<Sect
   return { id, title, questions };
 }
 
-export async function loadTopic(id: string): Promise<Topic | null> {
-  if (!SLUG.test(id)) return null;
-  const dir = path.join(topicsDir(), id);
+export async function loadTopic(raw: string): Promise<Topic | null> {
+  const name = parseKey(raw);
+  if (!name) return null;
+  const dir = path.join(topicsDir(), name.key);
 
   let meta: { formatVersion?: unknown; id?: unknown; title?: unknown; description?: unknown; icon?: unknown; version?: unknown; sections?: unknown };
   try {
@@ -90,7 +106,9 @@ export async function loadTopic(id: string): Promise<Topic | null> {
   } catch {
     return null;
   }
-  if (meta.formatVersion !== 1 || meta.id !== id || typeof meta.title !== "string") {
+  const version = typeof meta.version === "string" || typeof meta.version === "number" ? String(meta.version) : "";
+  if (meta.formatVersion !== 1 || meta.id !== name.id || typeof meta.title !== "string"
+    || (name.version !== null && name.version !== version)) {
     console.warn(`Skipped topic (invalid topic.yaml): ${dir}`);
     return null;
   }
@@ -112,11 +130,11 @@ export async function loadTopic(id: string): Promise<Topic | null> {
   const sections = await Promise.all([...order].map(([sid, title]) => loadSection(path.join(dir, sid), sid, title)));
 
   return {
-    id,
+    id: name.key, // used in URLs: the folder name
     title: meta.title,
     description: typeof meta.description === "string" ? meta.description : "",
     icon: typeof meta.icon === "string" && meta.icon.trim() ? [...meta.icon.trim()].slice(0, 4).join("") : "📘",
-    version: typeof meta.version === "string" || typeof meta.version === "number" ? String(meta.version) : "",
+    version,
     sections: sections.filter((s) => s.questions.length > 0),
   };
 }
@@ -124,5 +142,6 @@ export async function loadTopic(id: string): Promise<Topic | null> {
 export async function loadShelf(): Promise<Topic[]> {
   const ids = (await entries(topicsDir())).filter((e) => e.isDirectory()).map((e) => e.name);
   const topics = await Promise.all(ids.map(loadTopic));
-  return topics.filter((t): t is Topic => t !== null).sort((a, b) => a.title.localeCompare(b.title));
+  return topics.filter((t): t is Topic => t !== null)// by title, newest version first
+    .sort((a, b) => a.title.localeCompare(b.title) || b.version.localeCompare(a.version, undefined, { numeric: true }));
 }
