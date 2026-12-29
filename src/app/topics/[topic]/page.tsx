@@ -13,6 +13,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
         {topic.version && <span className="badge text-bg-light border ms-2 fs-6">v{topic.version}</span>}
       </h1>
       <p className="text-body-secondary">{topic.description}</p>
+      <p><a className="btn btn-sm btn-outline-secondary" href={`/api/topics/${topic.id}/export`} download>📤 Export Pack</a></p>
       <form action={`/topics/${topic.id}/practice`} method="get">
         <ul className="list-group mb-3">
           {topic.sections.map((s) => (

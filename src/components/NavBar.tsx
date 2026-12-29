@@ -17,7 +17,7 @@ export default function NavBar({ topics }: { topics: { id: string; title: string
           <span className="navbar-toggler-icon" />
         </button>
         <div className={`collapse navbar-collapse${open ? " show" : ""}`}>
-          <ul className="navbar-nav">
+          <ul className="navbar-nav flex-grow-1">
             {topics.map((t) => (
               <li className="nav-item" key={t.id}>
                 <Link className={`nav-link${pathname.startsWith(`/topics/${t.id}`) ? " active" : ""}`}
@@ -26,6 +26,10 @@ export default function NavBar({ topics }: { topics: { id: string; title: string
                 </Link>
               </li>
             ))}
+            <li className="nav-item ms-md-auto">
+              <Link className={`nav-link${pathname === "/admin" || pathname === "/login" ? " active" : ""}`}
+                href="/admin" onClick={() => setOpen(false)}>⚙️ Admin</Link>
+            </li>
           </ul>
         </div>
       </div>

@@ -9,7 +9,7 @@ export default async function Home() {
       <p className="text-body-secondary">Refresh what you know before the interview.</p>
       {topics.length === 0 ? (
         <div className="alert alert-info">
-          The shelf is empty. Unzip a Pack into <code>data/topics/</code> and reload this page.
+          The shelf is empty. <Link href="/admin">Sign in as admin</Link> and import a Pack.
         </div>
       ) : (
         <div className="list-group">

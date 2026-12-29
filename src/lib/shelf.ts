@@ -2,15 +2,19 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 
-const SLUG = /^[a-z0-9-]+$/;
-const MAX_QUESTION_BYTES = 100 * 1024;
+export const SLUG = /^[a-z0-9-]+$/;
+export const MAX_QUESTION_BYTES = 100 * 1024;
 
 export type Question = { id: string; title: string; body: string; answer: string };
 export type Section = { id: string; title: string; questions: Question[] };
 export type Topic = { id: string; title: string; description: string; icon: string; version: string; sections: Section[] };
 
+export function dataDir(): string {
+  return process.env.DATA_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "data");
+}
+
 export function topicsDir(): string {
-  return path.join(/* turbopackIgnore: true */ process.env.DATA_DIR ?? path.join(process.cwd(), "data"), "topics");
+  return path.join(/* turbopackIgnore: true */ dataDir(), "topics");
 }
 
 /** Splits a question file into front matter, question body and answer. Returns null if invalid. */

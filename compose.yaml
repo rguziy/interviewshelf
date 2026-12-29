@@ -1,8 +1,10 @@
 services:
   interviewshelf:
     build: .
+    # The container must own ./data. Set PUID and PGID if your user id is not 1000.
+    user: "${PUID:-1000}:${PGID:-1000}"
     ports:
       - "3000:3000"
     volumes:
-      - ./data:/data:ro
+      - ./data:/data
     restart: unless-stopped
